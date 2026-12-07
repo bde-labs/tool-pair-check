@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -u
+cd "$(dirname "$0")" || exit 1
+export PYTHONDONTWRITEBYTECODE=1
+fail=0
+python3 -B -m unittest discover -s tests -t . || fail=1
+expect() {
+  want=$1
+  shift
+  python3 -B -m tool_pair_check "$@" >/dev/null 2>&1
+  code=$?
+  [ "$code" -eq "$want" ] || { echo "expected exit $want for: $*, got $code"; fail=1; }
+}
+expect 0 samples/anthropic_clean.json
+expect 0 samples/anthropic_skipped_error.json
+expect 1 samples/anthropic_missing_result.json
+expect 1 samples/anthropic_text_first.json
+expect 1 samples/anthropic_intervening.json
+expect 1 samples/anthropic_duplicate.json
+expect 0 samples/chat_clean.json
+expect 0 samples/chat_missing_tool.json
+expect 0 samples/responses_clean.json
+expect 0 samples/responses_orphan.json
+expect 2 samples/mixed_format.json
+expect 2 samples/not_json.txt
+expect 2 samples/missing.json
+expect 2 --bogus
+expect 2
+if [ $fail -eq 0 ]; then echo "check: ok"; else echo "check: FAILED"; fail=1; fi
+exit $fail
